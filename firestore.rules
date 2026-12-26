@@ -1,0 +1,526 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Primitives & Validation Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email.lower() == 'drbarnsnation@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidProjectId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-z0-9][a-z0-9_\\-]{1,63}$');
+    }
+
+    function isValidEventType(eventType) {
+      return eventType is string && eventType.size() >= 2 && eventType.size() <= 48 && eventType.matches('^[a-z0-9_]{2,48}$');
+    }
+
+    function isValidDateStr(dateStr) {
+      return dateStr is string && dateStr.size() == 10 && dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedNumber(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidDevice(device) {
+      return device in ['mobile', 'tablet', 'desktop'];
+    }
+
+    function isSafePropertiesMap(props) {
+      return props is map && props.keys().size() <= 20;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() <= 180
+        && data.role in ['admin', 'owner']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['projectId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['projectId', 'name', 'domain', 'createdAt', 'updatedAt', 'retentionDays', 'metaPixelEnabled'])
+        && isValidProjectId(data.projectId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isOptionalString(data, 'domain', 180)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time
+        && (!('retentionDays' in data) || isBoundedNumber(data.retentionDays, 7, 3650))
+        && (!('metaPixelEnabled' in data) || data.metaPixelEnabled is bool);
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'projectId', 'visitorId', 'sessionId', 'eventId', 'eventType',
+          'timestamp', 'clientTimestamp', 'page', 'path', 'referrer',
+          'device', 'browser', 'screenSize', 'isConversion', 'properties'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'visitorId', 'sessionId', 'eventId', 'eventType',
+          'timestamp', 'clientTimestamp', 'page', 'path', 'referrer',
+          'device', 'browser', 'screenSize', 'isConversion', 'properties',
+          'label', 'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidId(data.visitorId) && data.visitorId.size() >= 6 && data.visitorId.size() <= 80
+        && isValidId(data.sessionId) && data.sessionId.size() >= 6 && data.sessionId.size() <= 80
+        && isValidId(data.eventId) && data.eventId.size() >= 6 && data.eventId.size() <= 96
+        && isValidEventType(data.eventType)
+        && data.timestamp == request.time
+        && isBoundedNumber(data.clientTimestamp, 1500000000000, 4102444800000)
+        && data.page is string && data.page.size() <= 160
+        && data.path is string && data.path.size() <= 240
+        && data.referrer is string && data.referrer.size() <= 500
+        && isValidDevice(data.device)
+        && data.browser is string && data.browser.size() <= 64
+        && data.screenSize is string && data.screenSize.size() <= 32
+        && data.isConversion is bool
+        && isSafePropertiesMap(data.properties)
+        && isOptionalString(data, 'label', 120)
+        && isOptionalString(data, 'utmSource', 100)
+        && isOptionalString(data, 'utmMedium', 100)
+        && isOptionalString(data, 'utmCampaign', 120)
+        && isOptionalString(data, 'utmTerm', 120)
+        && isOptionalString(data, 'utmContent', 120);
+    }
+
+    function isValidConversion(data) {
+      return data.keys().hasAll([
+          'projectId', 'visitorId', 'sessionId', 'eventId', 'eventType',
+          'timestamp', 'path', 'value', 'currency', 'source', 'properties'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'visitorId', 'sessionId', 'eventId', 'eventType',
+          'timestamp', 'path', 'value', 'currency', 'source', 'medium',
+          'campaign', 'label', 'properties'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidId(data.visitorId) && data.visitorId.size() >= 6 && data.visitorId.size() <= 80
+        && isValidId(data.sessionId) && data.sessionId.size() >= 6 && data.sessionId.size() <= 80
+        && isValidId(data.eventId) && data.eventId.size() >= 6 && data.eventId.size() <= 96
+        && isValidEventType(data.eventType)
+        && data.timestamp == request.time
+        && data.path is string && data.path.size() <= 240
+        && isBoundedNumber(data.value, 0, 100000000)
+        && data.currency is string && data.currency.size() <= 8
+        && data.source is string && data.source.size() <= 100
+        && isOptionalString(data, 'medium', 100)
+        && isOptionalString(data, 'campaign', 120)
+        && isOptionalString(data, 'label', 120)
+        && isSafePropertiesMap(data.properties);
+    }
+
+    function isValidVisitorShape(data) {
+      return data.keys().hasAll([
+          'projectId', 'visitorId', 'shortCode', 'firstSeenAt', 'lastSeenAt',
+          'isReturning', 'sessionCount', 'pageViewCount', 'eventCount', 'conversionCount',
+          'firstLandingPage', 'firstReferrer', 'lastDevice', 'lastBrowser', 'lastScreenSize'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'visitorId', 'shortCode', 'firstSeenAt', 'lastSeenAt',
+          'isReturning', 'sessionCount', 'pageViewCount', 'eventCount', 'conversionCount',
+          'firstLandingPage', 'firstReferrer', 'firstUtmSource', 'firstUtmMedium',
+          'firstUtmCampaign', 'firstUtmTerm', 'firstUtmContent',
+          'lastDevice', 'lastBrowser', 'lastScreenSize'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidId(data.visitorId) && data.visitorId.size() >= 6 && data.visitorId.size() <= 80
+        && data.shortCode is string && data.shortCode.size() >= 2 && data.shortCode.size() <= 12
+        && data.firstSeenAt is timestamp
+        && data.lastSeenAt == request.time
+        && data.isReturning is bool
+        && isBoundedNumber(data.sessionCount, 0, 1000000)
+        && isBoundedNumber(data.pageViewCount, 0, 10000000)
+        && isBoundedNumber(data.eventCount, 0, 10000000)
+        && isBoundedNumber(data.conversionCount, 0, 1000000)
+        && data.firstLandingPage is string && data.firstLandingPage.size() <= 240
+        && data.firstReferrer is string && data.firstReferrer.size() <= 500
+        && isOptionalString(data, 'firstUtmSource', 100)
+        && isOptionalString(data, 'firstUtmMedium', 100)
+        && isOptionalString(data, 'firstUtmCampaign', 120)
+        && isOptionalString(data, 'firstUtmTerm', 120)
+        && isOptionalString(data, 'firstUtmContent', 120)
+        && isValidDevice(data.lastDevice)
+        && data.lastBrowser is string && data.lastBrowser.size() <= 64
+        && data.lastScreenSize is string && data.lastScreenSize.size() <= 32;
+    }
+
+    function isValidSessionShape(data) {
+      return data.keys().hasAll([
+          'projectId', 'visitorId', 'sessionId', 'startedAt', 'lastActivityAt',
+          'durationSeconds', 'entryPage', 'exitPage', 'pagesVisited',
+          'pageViewCount', 'eventCount', 'conversionCount', 'isBounce',
+          'referrer', 'device', 'browser', 'screenSize'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'visitorId', 'sessionId', 'startedAt', 'lastActivityAt',
+          'durationSeconds', 'entryPage', 'exitPage', 'pagesVisited',
+          'pageViewCount', 'eventCount', 'conversionCount', 'isBounce',
+          'referrer', 'utmSource', 'utmMedium', 'utmCampaign', 'utmTerm', 'utmContent',
+          'device', 'browser', 'screenSize'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidId(data.visitorId) && data.visitorId.size() >= 6 && data.visitorId.size() <= 80
+        && isValidId(data.sessionId) && data.sessionId.size() >= 6 && data.sessionId.size() <= 80
+        && data.startedAt is timestamp
+        && data.lastActivityAt == request.time
+        && isBoundedNumber(data.durationSeconds, 0, 86400)
+        && data.entryPage is string && data.entryPage.size() <= 240
+        && data.exitPage is string && data.exitPage.size() <= 240
+        && data.pagesVisited is list && data.pagesVisited.size() <= 50
+        && (data.pagesVisited.size() == 0 || data.pagesVisited[0] is string)
+        && isBoundedNumber(data.pageViewCount, 0, 10000)
+        && isBoundedNumber(data.eventCount, 0, 100000)
+        && isBoundedNumber(data.conversionCount, 0, 1000)
+        && data.isBounce is bool
+        && data.referrer is string && data.referrer.size() <= 500
+        && isOptionalString(data, 'utmSource', 100)
+        && isOptionalString(data, 'utmMedium', 100)
+        && isOptionalString(data, 'utmCampaign', 120)
+        && isOptionalString(data, 'utmTerm', 120)
+        && isOptionalString(data, 'utmContent', 120)
+        && isValidDevice(data.device)
+        && data.browser is string && data.browser.size() <= 64
+        && data.screenSize is string && data.screenSize.size() <= 32;
+    }
+
+    function isValidDailyStatShape(data) {
+      return data.keys().hasAll([
+          'projectId', 'date', 'pageViews', 'events', 'sessions',
+          'newVisitors', 'returningVisitors', 'conversions', 'conversionValue',
+          'bounces', 'totalDurationSeconds', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'date', 'pageViews', 'events', 'sessions',
+          'newVisitors', 'returningVisitors', 'conversions', 'conversionValue',
+          'bounces', 'totalDurationSeconds', 'updatedAt'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidDateStr(data.date)
+        && isBoundedNumber(data.pageViews, 0, 100000000)
+        && isBoundedNumber(data.events, 0, 1000000000)
+        && isBoundedNumber(data.sessions, 0, 100000000)
+        && isBoundedNumber(data.newVisitors, 0, 100000000)
+        && isBoundedNumber(data.returningVisitors, 0, 100000000)
+        && isBoundedNumber(data.conversions, 0, 100000000)
+        && isBoundedNumber(data.conversionValue, 0, 100000000000)
+        && isBoundedNumber(data.bounces, 0, 100000000)
+        && isBoundedNumber(data.totalDurationSeconds, 0, 100000000000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDailyPageShape(data) {
+      return data.keys().hasAll(['projectId', 'date', 'page', 'path', 'views', 'totalTimeSeconds', 'exits', 'updatedAt'])
+        && data.keys().hasOnly(['projectId', 'date', 'page', 'path', 'views', 'totalTimeSeconds', 'exits', 'updatedAt'])
+        && isValidProjectId(data.projectId)
+        && isValidDateStr(data.date)
+        && data.page is string && data.page.size() <= 160
+        && data.path is string && data.path.size() <= 240
+        && isBoundedNumber(data.views, 0, 100000000)
+        && isBoundedNumber(data.totalTimeSeconds, 0, 10000000000)
+        && isBoundedNumber(data.exits, 0, 100000000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDailyEventShape(data) {
+      return data.keys().hasAll(['projectId', 'date', 'eventType', 'count', 'conversions', 'updatedAt'])
+        && data.keys().hasOnly(['projectId', 'date', 'eventType', 'count', 'conversions', 'updatedAt'])
+        && isValidProjectId(data.projectId)
+        && isValidDateStr(data.date)
+        && isValidEventType(data.eventType)
+        && isBoundedNumber(data.count, 0, 100000000)
+        && isBoundedNumber(data.conversions, 0, 100000000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDailySourceShape(data) {
+      return data.keys().hasAll([
+          'projectId', 'date', 'source', 'medium', 'campaign',
+          'sessions', 'visitors', 'engagedSessions', 'conversions', 'conversionValue', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'projectId', 'date', 'source', 'medium', 'campaign',
+          'sessions', 'visitors', 'engagedSessions', 'conversions', 'conversionValue', 'updatedAt'
+        ])
+        && isValidProjectId(data.projectId)
+        && isValidDateStr(data.date)
+        && data.source is string && data.source.size() <= 100
+        && data.medium is string && data.medium.size() <= 100
+        && data.campaign is string && data.campaign.size() <= 120
+        && isBoundedNumber(data.sessions, 0, 100000000)
+        && isBoundedNumber(data.visitors, 0, 100000000)
+        && isBoundedNumber(data.engagedSessions, 0, 100000000)
+        && isBoundedNumber(data.conversions, 0, 100000000)
+        && isBoundedNumber(data.conversionValue, 0, 100000000000)
+        && data.updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isSignedIn() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isAdmin() && isValidAdmin(incoming());
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidProjectId(projectId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidProjectId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().projectId == projectId
+        && incoming().createdAt == request.time;
+      allow update: if isValidProjectId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'domain', 'retentionDays', 'metaPixelEnabled', 'updatedAt']);
+      allow delete: if isValidProjectId(projectId) && isAdmin();
+    }
+
+    // Raw immutable event stream: public write-only (create), admin read/delete
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().eventId == eventId;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Immutable conversion log: public write-only (create), admin read/delete
+    match /conversions/{conversionId} {
+      allow get: if isValidId(conversionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(conversionId)
+        && isValidConversion(incoming())
+        && incoming().eventId == conversionId;
+      allow update: if false;
+      allow delete: if isValidId(conversionId) && isAdmin();
+    }
+
+    // Anonymous visitors: no public read/list; bounded monotonic counter updates
+    match /visitors/{visitorKey} {
+      allow get: if isValidId(visitorKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitorKey)
+        && isValidVisitorShape(incoming())
+        && visitorKey == (incoming().projectId + '__' + incoming().visitorId)
+        && incoming().firstSeenAt == request.time
+        && incoming().sessionCount <= 5
+        && incoming().pageViewCount <= 50
+        && incoming().eventCount <= 50
+        && incoming().conversionCount <= 10;
+      allow update: if isValidId(visitorKey)
+        && isValidVisitorShape(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().visitorId == existing().visitorId
+        && incoming().shortCode == existing().shortCode
+        && incoming().firstSeenAt == existing().firstSeenAt
+        && incoming().firstLandingPage == existing().firstLandingPage
+        && incoming().firstReferrer == existing().firstReferrer
+        && incoming().sessionCount >= existing().sessionCount
+        && incoming().sessionCount <= existing().sessionCount + 2
+        && incoming().pageViewCount >= existing().pageViewCount
+        && incoming().pageViewCount <= existing().pageViewCount + 50
+        && incoming().eventCount >= existing().eventCount
+        && incoming().eventCount <= existing().eventCount + 50
+        && incoming().conversionCount >= existing().conversionCount
+        && incoming().conversionCount <= existing().conversionCount + 10
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastSeenAt', 'isReturning', 'sessionCount', 'pageViewCount',
+          'eventCount', 'conversionCount', 'lastDevice', 'lastBrowser', 'lastScreenSize'
+        ]);
+      allow delete: if isValidId(visitorKey) && isAdmin();
+    }
+
+    // Sessions: no public read/list; bounded monotonic duration/counter updates
+    match /sessions/{sessionKey} {
+      allow get: if isValidId(sessionKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(sessionKey)
+        && isValidSessionShape(incoming())
+        && sessionKey == (incoming().projectId + '__' + incoming().sessionId)
+        && incoming().startedAt == request.time
+        && incoming().pageViewCount <= 50
+        && incoming().eventCount <= 50
+        && incoming().conversionCount <= 10;
+      allow update: if isValidId(sessionKey)
+        && isValidSessionShape(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().visitorId == existing().visitorId
+        && incoming().sessionId == existing().sessionId
+        && incoming().startedAt == existing().startedAt
+        && incoming().entryPage == existing().entryPage
+        && incoming().referrer == existing().referrer
+        && incoming().durationSeconds >= existing().durationSeconds
+        && incoming().pageViewCount >= existing().pageViewCount
+        && incoming().pageViewCount <= existing().pageViewCount + 50
+        && incoming().eventCount >= existing().eventCount
+        && incoming().eventCount <= existing().eventCount + 50
+        && incoming().conversionCount >= existing().conversionCount
+        && incoming().conversionCount <= existing().conversionCount + 10
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastActivityAt', 'durationSeconds', 'exitPage', 'pagesVisited',
+          'pageViewCount', 'eventCount', 'conversionCount', 'isBounce'
+        ]);
+      allow delete: if isValidId(sessionKey) && isAdmin();
+    }
+
+    // Daily aggregated stats: public write-only with bounded positive deltas; admin read/delete
+    match /dailyStats/{statKey} {
+      allow get: if isValidId(statKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(statKey)
+        && isValidDailyStatShape(incoming())
+        && statKey == (incoming().projectId + '__' + incoming().date)
+        && incoming().pageViews <= 50
+        && incoming().events <= 50
+        && incoming().sessions <= 5
+        && incoming().newVisitors <= 5
+        && incoming().returningVisitors <= 5
+        && incoming().conversions <= 10
+        && incoming().bounces <= 5;
+      allow update: if isValidId(statKey)
+        && isValidDailyStatShape(incoming())
+        && incoming().projectId == existing().projectId
+        && incoming().date == existing().date
+        && incoming().pageViews >= existing().pageViews
+        && incoming().pageViews <= existing().pageViews + 50
+        && incoming().events >= existing().events
+        && incoming().events <= existing().events + 50
+        && incoming().sessions >= existing().sessions
+        && incoming().sessions <= existing().sessions + 5
+        && incoming().newVisitors >= existing().newVisitors
+        && incoming().newVisitors <= existing().newVisitors + 5
+        && incoming().returningVisitors >= existing().returningVisitors
+        && incoming().returningVisitors <= existing().returningVisitors + 5
+        && incoming().conversions >= existing().conversions
+        && incoming().conversions <= existing().conversions + 10
+        && incoming().conversionValue >= existing().conversionValue
+        && incoming().totalDurationSeconds >= existing().totalDurationSeconds
+        && incoming().totalDurationSeconds <= existing().totalDurationSeconds + 86400
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageViews', 'events', 'sessions', 'newVisitors', 'returningVisitors',
+          'conversions', 'conversionValue', 'bounces', 'totalDurationSeconds', 'updatedAt'
+        ]);
+      allow delete: if isValidId(statKey) && isAdmin();
+
+      match /pages/{pageKey} {
+        allow get: if isValidId(pageKey) && isAdmin();
+        allow list: if isAdmin();
+        allow create: if isValidId(statKey) && isValidId(pageKey)
+          && isValidDailyPageShape(incoming())
+          && incoming().views <= 50
+          && incoming().exits <= 5;
+        allow update: if isValidId(statKey) && isValidId(pageKey)
+          && isValidDailyPageShape(incoming())
+          && incoming().projectId == existing().projectId
+          && incoming().date == existing().date
+          && incoming().views >= existing().views
+          && incoming().views <= existing().views + 50
+          && incoming().totalTimeSeconds >= existing().totalTimeSeconds
+          && incoming().exits >= existing().exits
+          && incoming().exits <= existing().exits + 5
+          && incoming().diff(existing()).affectedKeys().hasOnly(['views', 'totalTimeSeconds', 'exits', 'updatedAt']);
+        allow delete: if isValidId(statKey) && isValidId(pageKey) && isAdmin();
+      }
+
+      match /events/{eventName} {
+        allow get: if isValidEventType(eventName) && isAdmin();
+        allow list: if isAdmin();
+        allow create: if isValidId(statKey) && isValidEventType(eventName)
+          && isValidDailyEventShape(incoming())
+          && incoming().eventType == eventName
+          && incoming().count <= 50
+          && incoming().conversions <= 10;
+        allow update: if isValidId(statKey) && isValidEventType(eventName)
+          && isValidDailyEventShape(incoming())
+          && incoming().projectId == existing().projectId
+          && incoming().date == existing().date
+          && incoming().eventType == existing().eventType
+          && incoming().count >= existing().count
+          && incoming().count <= existing().count + 50
+          && incoming().conversions >= existing().conversions
+          && incoming().conversions <= existing().conversions + 10
+          && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'conversions', 'updatedAt']);
+        allow delete: if isValidId(statKey) && isValidEventType(eventName) && isAdmin();
+      }
+
+      match /sources/{sourceKey} {
+        allow get: if isValidId(sourceKey) && isAdmin();
+        allow list: if isAdmin();
+        allow create: if isValidId(statKey) && isValidId(sourceKey)
+          && isValidDailySourceShape(incoming())
+          && incoming().sessions <= 5
+          && incoming().visitors <= 5
+          && incoming().engagedSessions <= 5
+          && incoming().conversions <= 10;
+        allow update: if isValidId(statKey) && isValidId(sourceKey)
+          && isValidDailySourceShape(incoming())
+          && incoming().projectId == existing().projectId
+          && incoming().date == existing().date
+          && incoming().source == existing().source
+          && incoming().medium == existing().medium
+          && incoming().campaign == existing().campaign
+          && incoming().sessions >= existing().sessions
+          && incoming().sessions <= existing().sessions + 5
+          && incoming().visitors >= existing().visitors
+          && incoming().visitors <= existing().visitors + 5
+          && incoming().engagedSessions >= existing().engagedSessions
+          && incoming().engagedSessions <= existing().engagedSessions + 5
+          && incoming().conversions >= existing().conversions
+          && incoming().conversions <= existing().conversions + 10
+          && incoming().conversionValue >= existing().conversionValue
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'sessions', 'visitors', 'engagedSessions', 'conversions', 'conversionValue', 'updatedAt'
+          ]);
+        allow delete: if isValidId(statKey) && isValidId(sourceKey) && isAdmin();
+      }
+    }
+  }
+}

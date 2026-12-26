@@ -1,0 +1,639 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Analytics Project",
+      "description": "A registered web or mobile application tracked by the reusable analytics engine.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$",
+          "description": "Unique project slug identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Human-readable project name."
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Primary website URL or domain."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last updated timestamp."
+        },
+        "retentionDays": {
+          "type": "number",
+          "description": "Configured raw event retention window in days."
+        },
+        "metaPixelEnabled": {
+          "type": "boolean",
+          "description": "Future provider integration toggle for Meta Pixel forwarding."
+        }
+      },
+      "required": ["projectId", "name", "createdAt", "updatedAt"]
+    },
+    "Visitor": {
+      "title": "Anonymous Visitor",
+      "description": "Persistent anonymous browser visitor aggregate without PII.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$"
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shortCode": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "firstSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "isReturning": {
+          "type": "boolean"
+        },
+        "sessionCount": {
+          "type": "number"
+        },
+        "pageViewCount": {
+          "type": "number"
+        },
+        "eventCount": {
+          "type": "number"
+        },
+        "conversionCount": {
+          "type": "number"
+        },
+        "firstLandingPage": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "firstReferrer": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "firstUtmSource": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "firstUtmMedium": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "firstUtmCampaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "firstUtmTerm": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "firstUtmContent": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastDevice": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "lastBrowser": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lastScreenSize": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "projectId",
+        "visitorId",
+        "shortCode",
+        "firstSeenAt",
+        "lastSeenAt",
+        "isReturning",
+        "sessionCount",
+        "pageViewCount",
+        "eventCount",
+        "conversionCount",
+        "firstLandingPage",
+        "firstReferrer",
+        "lastDevice",
+        "lastBrowser",
+        "lastScreenSize"
+      ]
+    },
+    "Session": {
+      "title": "Visitor Session",
+      "description": "Single browsing session aggregate for duration, bounce, and attribution metrics.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$"
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "entryPage": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "exitPage": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "pagesVisited": {
+          "type": "array"
+        },
+        "pageViewCount": {
+          "type": "number"
+        },
+        "eventCount": {
+          "type": "number"
+        },
+        "conversionCount": {
+          "type": "number"
+        },
+        "isBounce": {
+          "type": "boolean"
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmTerm": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmContent": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "screenSize": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "projectId",
+        "visitorId",
+        "sessionId",
+        "startedAt",
+        "lastActivityAt",
+        "durationSeconds",
+        "entryPage",
+        "exitPage",
+        "pagesVisited",
+        "pageViewCount",
+        "eventCount",
+        "conversionCount",
+        "isBounce",
+        "referrer",
+        "device",
+        "browser",
+        "screenSize"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "Raw Analytics Event",
+      "description": "Immutable tracked page view or interaction event.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$"
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_]{2,48}$"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "clientTimestamp": {
+          "type": "number"
+        },
+        "page": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "screenSize": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmTerm": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "utmContent": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isConversion": {
+          "type": "boolean"
+        },
+        "properties": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "projectId",
+        "visitorId",
+        "sessionId",
+        "eventId",
+        "eventType",
+        "timestamp",
+        "clientTimestamp",
+        "page",
+        "path",
+        "referrer",
+        "device",
+        "browser",
+        "screenSize",
+        "isConversion",
+        "properties"
+      ]
+    },
+    "Conversion": {
+      "title": "Conversion Event",
+      "description": "High-signal conversion record for fast campaign attribution and ROI reporting.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$"
+        },
+        "visitorId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_]{2,48}$"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "value": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "medium": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "campaign": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "properties": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "projectId",
+        "visitorId",
+        "sessionId",
+        "eventId",
+        "eventType",
+        "timestamp",
+        "path",
+        "value",
+        "currency",
+        "source",
+        "properties"
+      ]
+    },
+    "DailyStats": {
+      "title": "Daily Aggregate Stats",
+      "description": "Pre-aggregated daily rollup counters per project.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9_\\-]{1,63}$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "pageViews": {
+          "type": "number"
+        },
+        "events": {
+          "type": "number"
+        },
+        "sessions": {
+          "type": "number"
+        },
+        "newVisitors": {
+          "type": "number"
+        },
+        "returningVisitors": {
+          "type": "number"
+        },
+        "conversions": {
+          "type": "number"
+        },
+        "conversionValue": {
+          "type": "number"
+        },
+        "bounces": {
+          "type": "number"
+        },
+        "totalDurationSeconds": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectId",
+        "date",
+        "pageViews",
+        "events",
+        "sessions",
+        "newVisitors",
+        "returningVisitors",
+        "conversions",
+        "conversionValue",
+        "bounces",
+        "totalDurationSeconds",
+        "updatedAt"
+      ]
+    },
+    "DailyPageStat": {
+      "title": "Daily Page Aggregate",
+      "description": "Daily rollup per page path within a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 10 },
+        "page": { "type": "string", "maxLength": 160 },
+        "path": { "type": "string", "maxLength": 240 },
+        "views": { "type": "number" },
+        "totalTimeSeconds": { "type": "number" },
+        "exits": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "date", "page", "path", "views", "updatedAt"]
+    },
+    "DailyEventStat": {
+      "title": "Daily Event Aggregate",
+      "description": "Daily rollup per event type within a project.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 10 },
+        "eventType": { "type": "string", "maxLength": 48 },
+        "count": { "type": "number" },
+        "conversions": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectId", "date", "eventType", "count", "conversions", "updatedAt"]
+    },
+    "DailySourceStat": {
+      "title": "Daily Source Aggregate",
+      "description": "Daily traffic attribution rollup per source/medium/campaign.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 10 },
+        "source": { "type": "string", "maxLength": 100 },
+        "medium": { "type": "string", "maxLength": 100 },
+        "campaign": { "type": "string", "maxLength": 120 },
+        "sessions": { "type": "number" },
+        "visitors": { "type": "number" },
+        "engagedSessions": { "type": "number" },
+        "conversions": { "type": "number" },
+        "conversionValue": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "projectId",
+        "date",
+        "source",
+        "medium",
+        "campaign",
+        "sessions",
+        "visitors",
+        "conversions",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized analytics administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 180 },
+        "role": { "type": "string", "enum": ["admin", "owner"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Authorized administrator allowlist."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Registered analytics projects isolated by projectId."
+    },
+    "/visitors/{visitorKey}": {
+      "schema": { "$ref": "Visitor" },
+      "description": "Anonymous persistent visitor records keyed by projectId__visitorId."
+    },
+    "/sessions/{sessionKey}": {
+      "schema": { "$ref": "Session" },
+      "description": "Session aggregates keyed by projectId__sessionId."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "AnalyticsEvent" },
+      "description": "Immutable raw analytics events for journeys and real-time feed."
+    },
+    "/conversions/{conversionId}": {
+      "schema": { "$ref": "Conversion" },
+      "description": "Immutable conversion records with attribution snapshot."
+    },
+    "/dailyStats/{statKey}": {
+      "schema": { "$ref": "DailyStats" },
+      "description": "Daily pre-aggregated KPI rollups keyed by projectId__YYYY-MM-DD."
+    },
+    "/dailyStats/{statKey}/pages/{pageKey}": {
+      "schema": { "$ref": "DailyPageStat" },
+      "description": "Daily per-page views, average time totals, and exits."
+    },
+    "/dailyStats/{statKey}/events/{eventName}": {
+      "schema": { "$ref": "DailyEventStat" },
+      "description": "Daily per-event counts and conversion contribution."
+    },
+    "/dailyStats/{statKey}/sources/{sourceKey}": {
+      "schema": { "$ref": "DailySourceStat" },
+      "description": "Daily attribution rollups by UTM source, medium, and campaign."
+    }
+  }
+}

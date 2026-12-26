@@ -124,6 +124,9 @@ export function HeroSection({ onOrderClick }: HeroSectionProps) {
               <button
                 type="button"
                 onClick={onOrderClick}
+                data-analytics-event="button_click"
+                data-analytics-label="Hero Order Now"
+                data-analytics-product-id="recharge-protein-1kg"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#8F171F] px-8 text-base font-semibold text-[#FFF8E9] shadow-lg shadow-[#8F171F]/25 transition-all duration-150 hover:bg-[#a61d26] active:scale-[0.98] whitespace-nowrap cursor-pointer"
               >
                 Order Now
@@ -132,6 +135,8 @@ export function HeroSection({ onOrderClick }: HeroSectionProps) {
 
               <a
                 href="#details"
+                data-analytics-event="link_click"
+                data-analytics-label="Hero Product Details"
                 className="inline-flex h-12 items-center justify-center rounded-lg border border-[#FFF8E9]/20 px-7 text-sm font-semibold text-[#FFF8E9] transition-colors duration-150 hover:border-[#D5AA58]/60 hover:bg-[#FFF8E9]/5 whitespace-nowrap"
               >
                 Product Details

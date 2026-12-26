@@ -54,6 +54,9 @@ export function ProductDetailsSection({ onOrderClick }: ProductDetailsSectionPro
           <button
             type="button"
             onClick={onOrderClick}
+            data-analytics-event="button_click"
+            data-analytics-label="Details Order 1KG"
+            data-analytics-product-id="recharge-protein-1kg"
             className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-[#FFF8E9] px-6 text-sm font-semibold text-[#5D1018] transition-colors duration-150 hover:bg-[#f2e8d2] whitespace-nowrap self-start md:self-auto cursor-pointer"
           >
             Order 1KG — {formatNaira(PRODUCT.unitPrice)}

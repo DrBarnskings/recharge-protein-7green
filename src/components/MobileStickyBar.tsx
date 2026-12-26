@@ -46,6 +46,8 @@ export function MobileStickyBar({ quantity, onOrderClick }: MobileStickyBarProps
         <button
           type="button"
           onClick={onOrderClick}
+          data-analytics-event="button_click"
+          data-analytics-label="Sticky Bar Order Now"
           className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-[#8F171F] px-6 text-sm font-semibold text-[#FFF8E9] shadow-lg transition-colors duration-150 hover:bg-[#a61d26] active:scale-[0.98] whitespace-nowrap cursor-pointer"
         >
           Order Now

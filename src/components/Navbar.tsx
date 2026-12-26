@@ -72,6 +72,8 @@ export function Navbar({ onOrderClick }: NavbarProps) {
           <button
             type="button"
             onClick={handleOrder}
+            data-analytics-event="button_click"
+            data-analytics-label="Navbar Order Now"
             className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#8F171F] px-5 py-2.5 text-sm font-semibold text-[#FFF8E9] whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#a61d26] active:scale-[0.98] cursor-pointer"
           >
             Order Now
@@ -108,6 +110,8 @@ export function Navbar({ onOrderClick }: NavbarProps) {
             <button
               type="button"
               onClick={handleOrder}
+              data-analytics-event="button_click"
+              data-analytics-label="Mobile Menu Order Now"
               className="flex w-full items-center justify-center rounded-lg bg-[#8F171F] px-5 py-3 text-sm font-semibold text-[#FFF8E9] transition-colors hover:bg-[#a61d26] cursor-pointer"
             >
               Order Now

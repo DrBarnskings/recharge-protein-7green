@@ -20,6 +20,7 @@ import {
   PRODUCT,
   sanitizeQuantity,
 } from '../data/product';
+import { trackEvent } from '../analytics';
 
 interface OrderSectionProps {
   quantity: number;
@@ -84,6 +85,7 @@ export function OrderSection({
   const [copied, setCopied] = useState(false);
   const [thumbError, setThumbError] = useState(false);
   const summaryRef = useRef<HTMLDivElement | null>(null);
+  const formStartedRef = useRef(false);
 
   // Persist customer draft safely in localStorage
   useEffect(() => {
@@ -129,6 +131,13 @@ export function OrderSection({
     key: K,
     value: Omit<OrderFormData, 'quantity'>[K]
   ) => {
+    if (!formStartedRef.current) {
+      formStartedRef.current = true;
+      trackEvent('form_start', {
+        formId: 'order_form',
+        label: 'Order Form Started',
+      });
+    }
     setForm((prev) => {
       const updated = { ...prev, [key]: value };
       if (submittedOrder) {
@@ -153,6 +162,25 @@ export function OrderSection({
 
   const handleQuantitySelect = (nextQty: number) => {
     const clean = sanitizeQuantity(nextQty);
+    if (clean > quantity) {
+      trackEvent('add_to_cart', {
+        productId: 'recharge-protein-1kg',
+        productName: PRODUCT.shortName,
+        quantity: clean,
+        delta: clean - quantity,
+        value: clean * PRODUCT.unitPrice,
+        currency: 'NGN',
+      });
+    } else if (clean < quantity) {
+      trackEvent('remove_from_cart', {
+        productId: 'recharge-protein-1kg',
+        productName: PRODUCT.shortName,
+        quantity: clean,
+        delta: quantity - clean,
+        value: clean * PRODUCT.unitPrice,
+        currency: 'NGN',
+      });
+    }
     onQuantityChange(clean);
     if (submittedOrder) {
       setSubmittedOrder(null);
@@ -182,6 +210,24 @@ export function OrderSection({
       setSubmitBannerError('Please check the highlighted fields before placing your order.');
       return;
     }
+
+    trackEvent('checkout_start', {
+      productId: 'recharge-protein-1kg',
+      productName: PRODUCT.shortName,
+      quantity: orderData.quantity,
+      value: orderData.quantity * PRODUCT.unitPrice,
+      currency: 'NGN',
+      state: orderData.state,
+    });
+
+    trackEvent('form_submit', {
+      formId: 'order_form',
+      quantity: orderData.quantity,
+      value: orderData.quantity * PRODUCT.unitPrice,
+      currency: 'NGN',
+      state: orderData.state,
+      city: orderData.city,
+    });
 
     setErrors({});
     setSubmitBannerError(null);
@@ -213,6 +259,10 @@ export function OrderSection({
     try {
       await navigator.clipboard.writeText(whatsappMessage);
       setCopied(true);
+      trackEvent('custom_event', {
+        label: 'Copy Order Message',
+        quantity: sanitizeQuantity(quantity),
+      });
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
@@ -690,6 +740,18 @@ export function OrderSection({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      trackEvent('purchase', {
+                        productId: 'recharge-protein-1kg',
+                        productName: PRODUCT.shortName,
+                        quantity: submittedOrder.quantity,
+                        value: submittedOrder.quantity * PRODUCT.unitPrice,
+                        currency: 'NGN',
+                        state: submittedOrder.state,
+                        city: submittedOrder.city,
+                        label: 'Send Order on WhatsApp',
+                      });
+                    }}
                     className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#12633E] px-5 text-sm font-semibold text-[#FFF8E9] shadow-lg transition-colors duration-150 hover:bg-[#167a4c] whitespace-nowrap"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />

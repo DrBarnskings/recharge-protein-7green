@@ -78,6 +78,8 @@ export function ContactFooterSection({ onOrderClick }: ContactFooterSectionProps
                   href={buildGeneralWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-analytics-event="link_click"
+                  data-analytics-label="Contact Chat on WhatsApp"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#12633E] px-6 text-sm font-semibold text-[#FFF8E9] transition-colors duration-150 hover:bg-[#167a4c] whitespace-nowrap"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
@@ -86,6 +88,8 @@ export function ContactFooterSection({ onOrderClick }: ContactFooterSectionProps
 
                 <a
                   href={`tel:${PRODUCT.businessPhoneTel}`}
+                  data-analytics-event="link_click"
+                  data-analytics-label="Contact Call Phone"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-[#FFF8E9]/20 px-6 text-sm font-semibold tabular-nums text-[#FFF8E9] transition-colors duration-150 hover:border-[#D5AA58]/60 hover:bg-[#FFF8E9]/5 whitespace-nowrap"
                 >
                   <Phone className="h-4 w-4 text-[#D5AA58]" aria-hidden="true" />
@@ -132,6 +136,8 @@ export function ContactFooterSection({ onOrderClick }: ContactFooterSectionProps
                   <button
                     type="button"
                     onClick={onOrderClick}
+                    data-analytics-event="button_click"
+                    data-analytics-label="Contact Card Order Now"
                     className="rounded-lg bg-[#8F171F] px-4 py-2 text-xs font-semibold text-[#FFF8E9] transition-colors hover:bg-[#a61d26] whitespace-nowrap cursor-pointer"
                   >
                     Order Now
