@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-burgundy: #8F171F;
+  --color-wine: #5D1018;
+  --color-forest: #12633E;
+  --color-obsidian: #111111;
+  --color-cream: #FFF8E9;
+  --color-gold: #D5AA58;
+
+  --font-display: "Outfit", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #111111;
+  --bg-surface: #171414;
+  --bg-wine: #5D1018;
+  --bg-burgundy: #8F171F;
+  --accent-forest: #12633E;
+  --accent-gold: #D5AA58;
+  --text-cream: #FFF8E9;
+}
+
+html {
+  background-color: #111111;
+  font-family: var(--font-sans);
+}
+
+/* Subtle dark geometric lattice inspired by the product photography backdrop */
+.bg-geometric-dark {
+  background-color: #111111;
+  background-image: url("data:image/svg+xml,%3Csvg width='96' height='96' viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FFF8E9' stroke-opacity='0.032' stroke-width='1'%3E%3Cpath d='M48 4L92 48L48 92L4 48Z'/%3E%3Cpath d='M48 18L78 48L48 78L18 48Z'/%3E%3Cpath d='M48 32L64 48L48 64L32 48Z'/%3E%3Cpath d='M0 0L24 24M96 0L72 24M0 96L24 72M96 96L72 72'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+
+.bg-geometric-wine {
+  background-color: #5D1018;
+  background-image:
+    radial-gradient(ellipse 85% 90% at 20% 50%, rgba(143, 23, 31, 0.72) 0%, transparent 70%),
+    url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23FFF8E9' stroke-opacity='0.045' stroke-width='1'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Cpath d='M40 16L64 40L40 64L16 40Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 80px 80px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Balanced headline wrapping */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Custom sleek focus outline */
+*:focus-visible {
+  outline: 2px solid #D5AA58;
+  outline-offset: 2px;
+}
+
+/* Remove number input spinners */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}

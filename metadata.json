@@ -1,0 +1,6 @@
+{
+  "name": "Seven Greens reCharge Protein Flour",
+  "description": "Order Seven Greens reCharge Protein Flour (1KG) — 70% high-protein fitness food for ₦15,000 with direct WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
